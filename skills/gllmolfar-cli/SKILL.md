@@ -3,7 +3,7 @@ name: gllmolfar-cli
 description: Runs GLLmolfar CLI, the free open-source SEO crawler for the terminal (npm package gllmolfar) - installs it, keeps it up to date, crawls a site, and reads broken pages, duplicate titles, slow pages, redirects, internal PageRank, sections, topics and look-alike pages, all as JSON. Works in Claude Code, Codex (GPT), OpenCode, Grok, Google Antigravity, Gemini CLI, Hermes and any agent with a shell. Use when the user asks to crawl or audit a site from the terminal, find 404s or SEO errors, check a site before or after a release or in CI, see internal link weight, compare two crawls, run a crawler on a server over SSH, connect a crawler over MCP, or names gllmolfar or "molfar cli". Also Ukrainian requests, e.g. «проскануй сайт», «знайди биті сторінки», «що не так із сайтом», «онови мольфар cli», «постав gllmolfar».
 ---
 
-Version 1.1.2. Written for GLLmolfar CLI 0.2.2.
+Version 1.2.0. Written for GLLmolfar CLI 0.3.0.
 
 # GLLmolfar CLI
 
@@ -30,7 +30,8 @@ gllmolfar update --json
 ```
 
 - **Command not found**: install it (below).
-- `"newer": true`: tell the user both versions in one line and offer the command in `install`. Run it when they agree, then `gllmolfar --version` again.
+- `"newer": true`: tell the user both versions in one line and offer to update. When they agree, run `gllmolfar update --apply --json`: it installs the newer version with npm, and `installed` names it. A program older than 0.3.0 does not know `--apply`: run the command in `install`, then `gllmolfar --version`.
+- `--apply` refuses while a crawl is running (wait for it), and when the program was not installed with `npm i -g` (update it the way it was installed).
 - `models_to_update` is not empty: `gllmolfar models use NAME` gets the newer model.
 - The installed version is newer than the one this file was written for: read `gllmolfar --help` for what was added, and offer to update this skill: `npx skills update gllmolfar-cli`.
 - GitHub did not answer: go on with what is installed.
@@ -76,9 +77,9 @@ One entry of `status`: `pages` read, `total` known, `left` seconds (null when no
 Start with `errors`. Reports speak of the newest crawl; `--site example.com` or `--id N` picks another.
 
 ```sh
-gllmolfar errors --json                  # every check: pages, fix first or later, the section where most are
+gllmolfar errors --json                  # the score, then every check: pages, fix first or later, the section where most are
 gllmolfar errors broken --json --top 50  # the pages of one check
-gllmolfar errors --since last --json     # new, fixed and still there since the crawl before
+gllmolfar errors --since last --json     # how the score moved; new, fixed and still there since the crawl before
 gllmolfar sections --json                # link weight, pages, broken, share slower than 1 s, by section
 gllmolfar sections --by depth --json     # the same weight by clicks from the home page
 gllmolfar pagerank --json --top 20       # pages with the most internal link weight
@@ -93,7 +94,9 @@ Where the repair is:
 How to read the answers:
 
 - `errors` lists only checks that found something: an absent check is zero, unless it could not be made (below). `twins` is absent until there are topics (`"embeddings": false`).
-- `errors --since last`: `new` and `fixed` are lists of addresses, `still` and `not_read` are numbers. What is left: `errors CHECK`.
+- `score` in `errors`: the health of the crawl, 0 to 100, counted by this program from the checks in the table. It is not Google's score: say so when you name it. `score_taken` says how many points each group took: `critical` (at most 35: `broken`, `captcha`, `js`), `speed` (20: `slow`), `content` (25: `notitle`, `sametitle`, `copies`, `noh1`, `twins`), `technical` (20: the rest that counts). The score is never above `score_ceiling`, the share of pages that could be read.
+- With a `scope` the score is of a sample: say "sample". A smart scan reads more where the problems are, so its score is usually lower than the whole site would have. Compare samples only with samples.
+- `errors --since last`: `score` has `before`, `now`, `change`, `sample`, and `left_out`, the checks left out of both numbers because only one crawl made them. So `now` can differ from the `score` of `errors`. `new` and `fixed` are lists of addresses, `still` and `not_read` are numbers. What is left: `errors CHECK`.
 - `weight` in `sections` is a share from 0 to 1, the sum over the section's pages, so say how many pages it has. `weight_percent` in `pagerank` is already a percentage.
 
 | Check | Means |
@@ -114,9 +117,9 @@ How to read the answers:
 
 After a crawl with a limit or a smart scan `orphans`, `sitemap` and `deep` are not counted. Zero there is not good news: say that it was not checked.
 
-**Report to the user:** what to fix first and why, at most five things, each with its number of pages, the section, one or two addresses, and what to change. Then offer one next step. Do not paste whole JSON.
+**Report to the user:** the score in one line, then what to fix first and why, at most five things, each with its number of pages, the section, one or two addresses, and what to change. Then offer one next step. Do not paste whole JSON.
 
-**After a fix:** crawl again with the same command and run `errors --since last --json`. `fixed` is proof; a deploy alone is not. `not_read` pages were not seen this time: they are not fixed.
+**After a fix:** crawl again with the same command and run `errors --since last --json`. `fixed` is proof; a deploy alone, or a higher score alone, is not. `not_read` pages were not seen this time: they are not fixed.
 
 ## 4. Topics and look-alike pages
 
@@ -160,12 +163,12 @@ With a shell you need no MCP: the commands above do the same and need no setup. 
 ```sh
 gllmolfar --on me@my-server crawl https://example.com   # any command, over plain SSH; a crawl there runs in the background by itself
 gllmolfar --on me@my-server status --json
-npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on broken
+npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on broken,score:80
 ```
 
 GLLmolfar must be installed on both computers for `--on`.
 
-`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. `broken` holds the 4xx, the 5xx and the redirect loops. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
+`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. `score:80` fails when the score is lower than 80. `broken` holds the 4xx, the 5xx and the redirect loops. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
 
 Files: `--out pages.csv` (or `.json`, `.jsonl`) after `crawl`, `errors`, `sections`, `pagerank`, `topics`, `twins`. A whole crawl as one file: `gllmolfar export 12 --out site.recpack`, then `gllmolfar import site.recpack` on another computer.
 

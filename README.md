@@ -47,7 +47,7 @@ The crawler itself needs Node.js 22.15 or newer. The agent installs it with `npm
 
 - **Install and update**: is the program here, is it the newest, how to update it and its models
 - **Crawl**: in the background, a part of a large site, only a section, gently
-- **Read the results** as JSON: what each check means, which pages to edit, what a partial crawl cannot say
+- **Read the results** as JSON: the score from 0 to 100, what each check means, which pages to edit, what a partial crawl cannot say
 - **Prove a fix**: crawl again and compare with the crawl before
 - **Topics and look-alike pages** with a small model on your own computer
 - **MCP, servers over SSH, cron and CI**, with exit codes

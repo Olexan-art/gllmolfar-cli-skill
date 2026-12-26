@@ -1,7 +1,7 @@
 {
   "name": "gllmolfar-cli",
   "description": "Teaches any AI agent to install, update and run GLLmolfar CLI, the free open-source SEO crawler for the terminal: crawl a site, read errors, link weight, topics and twins as JSON.",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "author": {
     "name": "GetLoopLoop",
     "url": "https://www.getlooploop.com"
