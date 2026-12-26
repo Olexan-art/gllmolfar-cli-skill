@@ -21,6 +21,13 @@ test("the skill is written for the version of the program", { skip: !process.env
   const v = spawnSync(process.execPath, [process.env.GLLMOLFAR_BIN, "--version"], { encoding: "utf8" }).stdout.trim();
   assert.ok(skill.includes(`Written for GLLmolfar CLI ${v}.`), `the program is ${v}`);
 });
+test("every check of the program is in the table, and the table names no other", { skip: !process.env.GLLMOLFAR_BIN }, () => {
+  // an unknown name is refused with the list of all, before anything is asked of the site; twins cannot be used there
+  const said = spawnSync(process.execPath, [process.env.GLLMOLFAR_BIN, "crawl", "http://127.0.0.1:9", "--quiet", "--fail-on", "zzz"], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } }).stderr;
+  const real = [...(/It takes 4xx, 5xx, noindex, ([a-z0-9, ]+)\./.exec(said)?.[1].split(", ") ?? []), "twins"].sort(); assert.ok(real.length > 15, said);
+  const rows = skill.slice(skill.indexOf("| Check | Means |")).split("\n\n")[0].split("\n").slice(2), named = rows.flatMap((r) => [...r.split("|")[1].matchAll(/`([a-z0-9]+)`/g)].map((m) => m[1])).sort();
+  assert.deepEqual(named, real);
+});
 test("every command and flag of the skill is known to the program", { skip: !process.env.GLLMOLFAR_BIN }, () => {
   const help = spawnSync(process.execPath, [process.env.GLLMOLFAR_BIN, "--help"], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } }).stdout, code = [...skill.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1]).join("\n");
   for (const [, c] of code.matchAll(/^gllmolfar (?:--on \S+ )?([a-z]+)/gm)) assert.match(help, new RegExp(`\\b${c}\\b`), c);
