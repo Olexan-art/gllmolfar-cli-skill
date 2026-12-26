@@ -3,7 +3,7 @@ name: gllmolfar-cli
 description: Runs GLLmolfar CLI, the free open-source SEO crawler for the terminal (npm package gllmolfar) - installs it, keeps it up to date, crawls a site, and reads broken pages, duplicate titles, slow pages, redirects, internal PageRank, sections, topics and look-alike pages, all as JSON. Works in Claude Code, Codex (GPT), OpenCode, Grok, Google Antigravity, Gemini CLI, Hermes and any agent with a shell. Use when the user asks to crawl or audit a site from the terminal, find 404s or SEO errors, check a site before or after a release or in CI, see internal link weight, compare two crawls, run a crawler on a server over SSH, connect a crawler over MCP, or names gllmolfar or "molfar cli". Also Ukrainian requests, e.g. «проскануй сайт», «знайди биті сторінки», «що не так із сайтом», «онови мольфар cli», «постав gllmolfar».
 ---
 
-Version 1.1.1. Written for GLLmolfar CLI 0.2.1.
+Version 1.1.2. Written for GLLmolfar CLI 0.2.2.
 
 # GLLmolfar CLI
 
@@ -87,6 +87,7 @@ gllmolfar pagerank --json --top 20       # pages with the most internal link wei
 Where the repair is:
 
 - 404, 410 and redirects: edit the pages in `linked_from`, or bring the page back.
+- `redirect loop`, `too many redirects` under `broken`: nobody ever reaches the page. Mend the redirect rules on the server, then the links. A crawler keeps no cookies: if the page opens in a browser, the site sends visitors without cookies round in a circle, and search bots with them.
 - 5xx and no answer: the server fails on these addresses. Repair the server; do not advise to remove the links.
 
 How to read the answers:
@@ -97,14 +98,14 @@ How to read the answers:
 
 | Check | Means |
 |---|---|
-| `broken` | 4xx, 5xx, no answer |
+| `broken` | 4xx, 5xx, no answer, redirects that never end |
 | `captcha` | a bot check came instead of the page |
 | `notitle` `sametitle` | no title, the title of another page |
 | `copies` | the same text as another page |
 | `noh1` | no main heading |
 | `slow` | answered slower than 1 second |
 | `twins` | says the same as another page; needs topics |
-| `redirects` `insecure` | redirects, links to http:// |
+| `redirects` `insecure` | redirects that arrive, links to http:// |
 | `closed` | left out of search: noindex, canonical |
 | `nofollow` `orphans` `sitemap` `deep` | internal nofollow links, no links lead here, not in the sitemap, 4 clicks or more |
 | `schema` | required schema properties missing |
@@ -150,19 +151,21 @@ gllmolfar connect                     # registers the crawler in Claude Code, Co
 gllmolfar connect --on me@my-server   # the crawler runs on that server, the agent stays here
 ```
 
-Any other agent (OpenCode, Grok, Antigravity, Gemini CLI, Cursor): add an MCP server over stdio with the command `gllmolfar` and the argument `mcp`. The tools appear after the agent starts again. Order: `list_crawls`, `crawl_site`, `crawl_status` until nothing runs, `get_errors`, `get_error_pages`. The shell commands above do the same and need no setup.
+Any other agent (OpenCode, Grok, Antigravity, Gemini CLI, Cursor): add an MCP server over stdio with the command `gllmolfar` and the argument `mcp`. The tools appear after the agent starts again. Order: `list_crawls`, `crawl_site`, `crawl_status` until nothing runs, `get_errors`, `get_error_pages`. For topics: `read_with_model`, `crawl_status`, then `get_topics`, `get_topic_map`, `get_site_fit`; for titles `read_with_model` with `headings`, then `get_headings`.
+
+With a shell you need no MCP: the commands above do the same and need no setup. MCP is for an agent without a shell. Installing, updating and removing are done in the shell only.
 
 ## 6. On a server, in cron, in CI
 
 ```sh
 gllmolfar --on me@my-server crawl https://example.com   # any command, over plain SSH; a crawl there runs in the background by itself
 gllmolfar --on me@my-server status --json
-npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on 4xx,5xx
+npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on broken
 ```
 
 GLLmolfar must be installed on both computers for `--on`.
 
-`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
+`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. `broken` holds the 4xx, the 5xx and the redirect loops. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
 
 Files: `--out pages.csv` (or `.json`, `.jsonl`) after `crawl`, `errors`, `sections`, `pagerank`, `topics`, `twins`. A whole crawl as one file: `gllmolfar export 12 --out site.recpack`, then `gllmolfar import site.recpack` on another computer.
 
@@ -178,6 +181,13 @@ Files: `--out pages.csv` (or `.json`, `.jsonl`) after `crawl`, `errors`, `sectio
 | pages have almost no text | It reads the HTML the server sends and runs no JavaScript. Say so: on such a site the texts are drawn in the browser |
 | memory runs out on a very large site | About 1 GB for 100,000 pages: use `--smart` |
 | Something broke in GLLmolfar itself | Run it again with `--debug`, and offer to report it at github.com/Olexan-art/gllmolfar-cli/issues. Take the site's address out unless the user agrees to show it |
+
+## 8. What it cannot do
+
+Say it when the user meets the limit, once, and do not work around it with guesses:
+
+- **Pages drawn by JavaScript** (`js`): the crawler sees them empty. The lasting fix is server rendering, for search and AI bots too. To see such pages as a browser does, there is GLLmolfar Desktop, a separate program that opens them in a browser: https://www.getlooploop.com/gllmolfar
+- **Clicks, impressions and positions** from Search Console, a board of changes, reports for a client: also GLLmolfar Desktop. This crawler knows only what the site itself sends.
 
 It does not read sites in the .ru and .by domains.
 
