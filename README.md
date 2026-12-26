@@ -14,6 +14,10 @@ Install it, then ask:
 
 > I fixed the 404s. Check that they are gone
 
+![Claude Code with the skill crawls a shop before its release and says what to fix first](docs/agent.gif)
+
+A real session with Claude Code: a test shop with planted faults, waiting cut out.
+
 ![What the crawler finds: broken pages, titles, slow pages, each with its section](docs/errors.png)
 
 ## Install
