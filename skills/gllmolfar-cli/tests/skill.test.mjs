@@ -17,6 +17,10 @@ test("the frontmatter is what agents accept", () => {
   const [, head] = /^---\n([\s\S]*?)\n---\n/.exec(skill), description = /^description: (.*)$/m.exec(head)[1];
   assert.match(head, /^name: gllmolfar-cli$/m); assert.ok(description.length <= 1024, `${description.length} characters`); assert.doesNotMatch(description, /[<>]|: /);
 });
+test("the skill is written for the version of the program", { skip: !process.env.GLLMOLFAR_BIN }, () => {
+  const v = spawnSync(process.execPath, [process.env.GLLMOLFAR_BIN, "--version"], { encoding: "utf8" }).stdout.trim();
+  assert.ok(skill.includes(`Written for GLLmolfar CLI ${v}.`), `the program is ${v}`);
+});
 test("every command and flag of the skill is known to the program", { skip: !process.env.GLLMOLFAR_BIN }, () => {
   const help = spawnSync(process.execPath, [process.env.GLLMOLFAR_BIN, "--help"], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } }).stdout, code = [...skill.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1]).join("\n");
   for (const [, c] of code.matchAll(/^gllmolfar (?:--on \S+ )?([a-z]+)/gm)) assert.match(help, new RegExp(`\\b${c}\\b`), c);

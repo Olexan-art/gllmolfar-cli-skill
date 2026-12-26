@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gllmolfar-cli",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Teaches any AI agent to install, update and run GLLmolfar CLI, the free open-source SEO crawler for the terminal: crawl a site, read errors, link weight, topics and twins as JSON.",
   "author": {
     "name": "GetLoopLoop",

@@ -1,0 +1,24 @@
+name: check
+# The skill against the CLI that npm gives people today: on every change here, and once a week for a new CLI version.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/cli" gllmolfar@latest
+      - run: node --test skills/gllmolfar-cli/tests/*.mjs
+        env:
+          GLLMOLFAR_BIN: ${{ runner.temp }}/cli/node_modules/gllmolfar/dist/bin.js

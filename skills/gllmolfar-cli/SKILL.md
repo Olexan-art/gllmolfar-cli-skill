@@ -3,7 +3,7 @@ name: gllmolfar-cli
 description: Runs GLLmolfar CLI, the free open-source SEO crawler for the terminal (npm package gllmolfar) - installs it, keeps it up to date, crawls a site, and reads broken pages, duplicate titles, slow pages, redirects, internal PageRank, sections, topics and look-alike pages, all as JSON. Works in Claude Code, Codex (GPT), OpenCode, Grok, Google Antigravity, Gemini CLI, Hermes and any agent with a shell. Use when the user asks to crawl or audit a site from the terminal, find 404s or SEO errors, check a site before or after a release or in CI, see internal link weight, compare two crawls, run a crawler on a server over SSH, connect a crawler over MCP, or names gllmolfar or "molfar cli". Also Ukrainian requests, e.g. «проскануй сайт», «знайди биті сторінки», «що не так із сайтом», «онови мольфар cli», «постав gllmolfar».
 ---
 
-Version 1.1.0. Written for GLLmolfar CLI 0.2.0.
+Version 1.1.1. Written for GLLmolfar CLI 0.2.1.
 
 # GLLmolfar CLI
 
@@ -108,6 +108,7 @@ How to read the answers:
 | `closed` | left out of search: noindex, canonical |
 | `nofollow` `orphans` `sitemap` `deep` | internal nofollow links, no links lead here, not in the sitemap, 4 clicks or more |
 | `schema` | required schema properties missing |
+| `js` | the server sends the page empty, its text comes only when JavaScript runs; this crawler does not run it. Say so to the user: the fix is server rendering, and GLLmolfar Desktop can open such pages in a browser |
 | `nodesc` `samedesc` `thin` `limited` | no description, a repeated one, fewer than 50 words, the site answered 429 |
 
 After a crawl with a limit or a smart scan `orphans`, `sitemap` and `deep` are not counted. Zero there is not good news: say that it was not checked.
@@ -136,6 +137,8 @@ gllmolfar embed --deep                   # reads every section of a page, slower
 
 The first `topics` reads every page and takes minutes: run it in the background. The next one is quick. The first `embed --view headings` reads the texts once more: a few minutes too. Models of a server work too: `--use ollama`, `--use lmstudio` (`--model NAME`, `--url http://host:port`). `--use openrouter --model NAME` sends the texts out and costs the user money: only when they ask for it.
 
+With `--json` the views and the map give 50 pages and `pages_total`: take more with `--top N`, or all of them into a file with `--out pages.csv`. On a large site read the first pages, not the whole list.
+
 The views show where to look, not what is wrong: a page far from the subject (a legal page, a side project) can be right as it is. Open it before you advise a change. Without `--json` they draw pictures for a person; offer the command to the user.
 
 `gllmolfar explain --use ollama` lets another model write the advice. You are a model already: read `errors --json` yourself.
@@ -152,7 +155,7 @@ Any other agent (OpenCode, Grok, Antigravity, Gemini CLI, Cursor): add an MCP se
 ## 6. On a server, in cron, in CI
 
 ```sh
-gllmolfar --on me@my-server crawl https://example.com --detach   # any command, over plain SSH
+gllmolfar --on me@my-server crawl https://example.com   # any command, over plain SSH; a crawl there runs in the background by itself
 gllmolfar --on me@my-server status --json
 npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on 4xx,5xx
 ```
