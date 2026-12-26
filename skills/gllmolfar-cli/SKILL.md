@@ -3,7 +3,7 @@ name: gllmolfar-cli
 description: Runs GLLmolfar CLI, the free open-source SEO crawler for the terminal (npm package gllmolfar) - installs it, keeps it up to date, crawls a site, and reads broken pages, duplicate titles, slow pages, redirects, internal PageRank, sections, topics and look-alike pages, all as JSON. Works in Claude Code, Codex (GPT), OpenCode, Grok, Google Antigravity, Gemini CLI, Hermes and any agent with a shell. Use when the user asks to crawl or audit a site from the terminal, find 404s or SEO errors, check a site before or after a release or in CI, see internal link weight, compare two crawls, run a crawler on a server over SSH, connect a crawler over MCP, or names gllmolfar or "molfar cli". Also Ukrainian requests, e.g. «проскануй сайт», «знайди биті сторінки», «що не так із сайтом», «онови мольфар cli», «постав gllmolfar».
 ---
 
-Version 1.0.0. Written for GLLmolfar CLI 0.1.5.
+Version 1.1.0. Written for GLLmolfar CLI 0.2.0.
 
 # GLLmolfar CLI
 
@@ -121,17 +121,22 @@ After a crawl with a limit or a smart scan `orphans`, `sitemap` and `deep` are n
 A small model reads the pages on this computer; the texts do not leave it. It is installed once, about 475 MB for the runtime and 135 to 364 MB for the model, so ask first.
 
 ```sh
-gllmolfar add embed --model gemma    # gemma: the most exact; harrier: sometimes better for Ukrainian and Polish; e5: a small server
-gllmolfar topics --json              # what the site is about: topics, their pages and hubs
-gllmolfar twins --json               # pairs of pages that say the same, alike_percent
-gllmolfar models --json              # what is installed and in use
-gllmolfar models test                # compares the installed models on the newest crawl
-gllmolfar models use e5              # changes the model
-gllmolfar models remove e5           # frees the disk
-gllmolfar embed --deep               # reads every section of a page, slower and more exact
+gllmolfar add embed --model gemma        # gemma: the most exact; harrier: sometimes better for Ukrainian and Polish; e5: a small server
+gllmolfar topics --json                  # what the site is about: topics, their pages and hubs
+gllmolfar twins --json                   # pairs of pages that say the same, alike_percent
+gllmolfar embed --view site --json       # pages far from the subject of the site: off_topic, pages[] with fit, worst first
+gllmolfar embed --view headings --json   # titles that do not say what the page says: vague, mismatch, pages[] worst first
+gllmolfar topics --map --json            # every page with its topic and a place on the map (x, y)
+gllmolfar models --json                  # what is installed and in use
+gllmolfar models test                    # compares the installed models on the newest crawl
+gllmolfar models use e5                  # changes the model
+gllmolfar models remove e5               # frees the disk
+gllmolfar embed --deep                   # reads every section of a page, slower and more exact
 ```
 
-The first `topics` reads every page and takes minutes: run it in the background. The next one is quick. Models of a server work too: `--use ollama`, `--use lmstudio` (`--model NAME`, `--url http://host:port`). `--use openrouter --model NAME` sends the texts out and costs the user money: only when they ask for it.
+The first `topics` reads every page and takes minutes: run it in the background. The next one is quick. The first `embed --view headings` reads the texts once more: a few minutes too. Models of a server work too: `--use ollama`, `--use lmstudio` (`--model NAME`, `--url http://host:port`). `--use openrouter --model NAME` sends the texts out and costs the user money: only when they ask for it.
+
+The views show where to look, not what is wrong: a page far from the subject (a legal page, a side project) can be right as it is. Open it before you advise a change. Without `--json` they draw pictures for a person; offer the command to the user.
 
 `gllmolfar explain --use ollama` lets another model write the advice. You are a model already: read `errors --json` yourself.
 
