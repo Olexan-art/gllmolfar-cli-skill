@@ -3,7 +3,7 @@ name: gllmolfar-cli
 description: Runs GLLmolfar CLI, the free open-source SEO crawler for the terminal (npm package gllmolfar) - installs it, keeps it up to date, crawls a site, and reads broken pages, duplicate titles, slow pages, redirects, internal PageRank, sections, topics and look-alike pages, all as JSON. Works in Claude Code, Codex (GPT), OpenCode, Grok, Google Antigravity, Gemini CLI, Hermes and any agent with a shell. Use when the user asks to crawl or audit a site from the terminal, find 404s or SEO errors, check a site before or after a release or in CI, see internal link weight, compare two crawls, run a crawler on a server over SSH, connect a crawler over MCP, or names gllmolfar or "molfar cli". Also Ukrainian requests, e.g. «проскануй сайт», «знайди биті сторінки», «що не так із сайтом», «онови мольфар cli», «постав gllmolfar».
 ---
 
-Version 1.2.0. Written for GLLmolfar CLI 0.3.0.
+Version 1.2.1. Written for GLLmolfar CLI 0.3.1.
 
 # GLLmolfar CLI
 
@@ -87,7 +87,8 @@ gllmolfar pagerank --json --top 20       # pages with the most internal link wei
 
 Where the repair is:
 
-- 404, 410 and redirects: edit the pages in `linked_from`, or bring the page back.
+- 404 and redirects: edit the pages in `linked_from`, or bring the page back.
+- `gone`: the page answers 410, so it was removed on purpose and is not broken. Take the links out of the pages in `linked_from`.
 - `redirect loop`, `too many redirects` under `broken`: nobody ever reaches the page. Mend the redirect rules on the server, then the links. A crawler keeps no cookies: if the page opens in a browser, the site sends visitors without cookies round in a circle, and search bots with them.
 - 5xx and no answer: the server fails on these addresses. Repair the server; do not advise to remove the links.
 
@@ -97,18 +98,21 @@ How to read the answers:
 - `score` in `errors`: the health of the crawl, 0 to 100, counted by this program from the checks in the table. It is not Google's score: say so when you name it. `score_taken` says how many points each group took: `critical` (at most 35: `broken`, `captcha`, `js`), `speed` (20: `slow`), `content` (25: `notitle`, `sametitle`, `copies`, `noh1`, `twins`), `technical` (20: the rest that counts). The score is never above `score_ceiling`, the share of pages that could be read.
 - With a `scope` the score is of a sample: say "sample". A smart scan reads more where the problems are, so its score is usually lower than the whole site would have. Compare samples only with samples.
 - `errors --since last`: `score` has `before`, `now`, `change`, `sample`, and `left_out`, the checks left out of both numbers because only one crawl made them. So `now` can differ from the `score` of `errors`. `new` and `fixed` are lists of addresses, `still` and `not_read` are numbers. What is left: `errors CHECK`.
+- `left_out_parameters` in `errors` and `crawl`: addresses with parameters that were not read, because the pages read under the same pattern name the address without parameters as their canonical. It is not a fault. Name the number when the user asks why fewer pages were read than before.
+- 0.3.1 changed some rules, so `score` of an older report may differ with nothing changed on the site. `errors --since last` counts both crawls by the same rules.
 - `weight` in `sections` is a share from 0 to 1, the sum over the section's pages, so say how many pages it has. `weight_percent` in `pagerank` is already a percentage.
 
 | Check | Means |
 |---|---|
-| `broken` | 4xx, 5xx, no answer, redirects that never end |
+| `broken` | 4xx except 410 and 429, 5xx, no answer, redirects that never end |
 | `captcha` | a bot check came instead of the page |
 | `notitle` `sametitle` | no title, the title of another page |
 | `copies` | the same text as another page |
 | `noh1` | no main heading |
 | `slow` | answered slower than 1 second |
 | `twins` | says the same as another page; needs topics |
-| `redirects` `insecure` | redirects that arrive, links to http:// |
+| `redirects` `insecure` | redirects that arrive and that the site links to, links to http:// |
+| `gone` | the site links to a page removed on purpose (410); not in the score |
 | `closed` | left out of search: noindex, canonical |
 | `nofollow` `orphans` `sitemap` `deep` | internal nofollow links, no links lead here, not in the sitemap, 4 clicks or more |
 | `schema` | required schema properties missing |
@@ -168,7 +172,7 @@ npx -y gllmolfar crawl "$PREVIEW_URL" --max 300 --quiet --fail-on broken,score:8
 
 GLLmolfar must be installed on both computers for `--on`.
 
-`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. `score:80` fails when the score is lower than 80. `broken` holds the 4xx, the 5xx and the redirect loops. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
+`--fail-on` takes check names, `4xx`, `5xx`, `noindex`, with a limit when needed: `broken,slow:5%,thin:20`. `score:80` fails when the score is lower than 80. `4xx` does not count 410; for links to such pages there is `gone`. `broken` holds the 4xx, the 5xx and the redirect loops. Exit codes: `0` well, `2` found what `--fail-on` asked about, `1` the crawl failed or a check could not be made, `130` stopped.
 
 Files: `--out pages.csv` (or `.json`, `.jsonl`) after `crawl`, `errors`, `sections`, `pagerank`, `topics`, `twins`. A whole crawl as one file: `gllmolfar export 12 --out site.recpack`, then `gllmolfar import site.recpack` on another computer.
 
